@@ -380,6 +380,26 @@
               <button class="btn-choice-standard" onclick="goToCheckout('generator', 'compare_standard')">
                 รับ Generator อย่างเดียว — ฿990
               </button>
+              <div class="checkout-email-note" role="note" aria-label="ข้อมูลการรับสินค้าทางอีเมล">
+                <div class="checkout-email-note-heading">
+                  <svg class="checkout-email-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2.25"></rect>
+                    <path d="M3.5 6.25 12 12.5l8.5-6.25"></path>
+                  </svg>
+                  <strong>อย่าลืม กรอกอีเมลเพื่อรับสินค้า</strong>
+                </div>
+                <p class="checkout-email-note-body">ในหน้าชำระเงิน</p>
+              </div>
+              <div class="checkout-payment-reassurance">
+                <div class="checkout-reassurance-line">
+                  <svg class="checkout-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4.5" y="11" width="15" height="9.5" rx="2"></rect>
+                    <path d="M8 11V7.75a4 4 0 0 1 8 0V11"></path>
+                  </svg>
+                  <span>ไม่ต้องสมัครสมาชิก • ชำระเงินครั้งเดียว</span>
+                </div>
+                <div class="checkout-reassurance-line">รองรับ PromptPay และบัตรเครดิต</div>
+              </div>
               <div class="btn-subtext">เพียงพอสำหรับเรียนรู้และทำ AI Fashion Photoshoot ด้วยตัวเอง</div>
             </div>
           </div>
@@ -431,6 +451,26 @@
               <button class="btn-choice-upgrade" onclick="goToCheckout('bundle', 'compare_upgrade')">
                 ♡ เพิ่ม Creative Libraries — รวม ฿1,240
               </button>
+              <div class="checkout-email-note" role="note" aria-label="ข้อมูลการรับสินค้าทางอีเมล">
+                <div class="checkout-email-note-heading">
+                  <svg class="checkout-email-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2.25"></rect>
+                    <path d="M3.5 6.25 12 12.5l8.5-6.25"></path>
+                  </svg>
+                  <strong>อย่าลืม กรอกอีเมลเพื่อรับสินค้า</strong>
+                </div>
+                <p class="checkout-email-note-body">ในหน้าชำระเงิน</p>
+              </div>
+              <div class="checkout-payment-reassurance">
+                <div class="checkout-reassurance-line">
+                  <svg class="checkout-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4.5" y="11" width="15" height="9.5" rx="2"></rect>
+                    <path d="M8 11V7.75a4 4 0 0 1 8 0V11"></path>
+                  </svg>
+                  <span>ไม่ต้องสมัครสมาชิก • ชำระเงินครั้งเดียว</span>
+                </div>
+                <div class="checkout-reassurance-line">รองรับ PromptPay และบัตรเครดิต</div>
+              </div>
               <div class="btn-subtext" style="color: var(--color-coral); font-weight: 700;">
                 สำหรับคนที่อยากมีคลัง Visual Inspiration ไว้เปิดดูและค้นหา Direction ใหม่ ๆ
               </div>
@@ -475,12 +515,21 @@
        MOBILE STICKY DECISION BAR
        ========================================== -->
   <div class="mobile-sticky-decision-bar">
-    <button class="sticky-choice-btn-standard" onclick="goToCheckout('generator', 'mobile_sticky')">
-      ซื้อ Generator ฿990
-    </button>
-    <button class="sticky-choice-btn-upgrade" onclick="goToCheckout('bundle', 'mobile_sticky')">
-      ♡ เพิ่ม 2 เล่ม รวม ฿1,240
-    </button>
+    <div class="sticky-email-reminder">
+      <svg class="sticky-email-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2.25"></rect>
+        <path d="M3.5 6.25 12 12.5l8.5-6.25"></path>
+      </svg>
+      <span>กรอกอีเมลในหน้าชำระเงินเพื่อรับสินค้า</span>
+    </div>
+    <div class="sticky-buttons-row">
+      <button class="sticky-choice-btn-standard" onclick="goToCheckout('generator', 'mobile_sticky')">
+        ซื้อ Generator ฿990
+      </button>
+      <button class="sticky-choice-btn-upgrade" onclick="goToCheckout('bundle', 'mobile_sticky')">
+        ♡ เพิ่ม 2 เล่ม รวม ฿1,240
+      </button>
+    </div>
   </div>
 
   <!-- JavaScript -->

@@ -480,6 +480,100 @@
   color: rgba(32, 32, 32, 0.6);
 }
 
+/* Email Delivery Note & Payment Reassurance (below each checkout CTA) */
+.checkout-email-note {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.95rem;
+  background-color: var(--color-ivory);
+  border: 1px solid rgba(122, 99, 82, 0.28);
+  border-radius: 6px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.checkout-email-note-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-family: var(--font-thai);
+  font-size: 0.96875rem;
+  line-height: 1.45;
+  color: var(--color-black);
+}
+
+.checkout-email-note-heading strong {
+  font-weight: 600;
+  color: var(--color-black);
+}
+
+.checkout-email-icon {
+  width: 18px;
+  height: 18px;
+  color: #7A6352;
+  flex-shrink: 0;
+}
+
+.checkout-email-note-body {
+  font-family: var(--font-thai);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #3A332C;
+  margin: 0.2rem 0 0 0;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.checkout-payment-reassurance {
+  margin-top: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  font-family: var(--font-thai);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #5A4D41;
+  text-align: center;
+}
+
+.checkout-reassurance-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.checkout-lock-icon {
+  width: 13.5px;
+  height: 13.5px;
+  color: #7A6352;
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .checkout-email-note {
+    padding: 0.8rem 0.875rem;
+  }
+
+  .checkout-email-note-heading {
+    font-size: 0.95rem;
+  }
+
+  .checkout-email-note-body {
+    font-size: 0.875rem;
+  }
+
+  .checkout-payment-reassurance {
+    font-size: 0.8rem;
+  }
+}
+
 /* --- Section 3: SHOW, DON'T JUST TELL ✦ --- */
 .section-visual-compact {
   background-color: var(--color-black);
@@ -924,11 +1018,11 @@
   width: 100%;
   background-color: #FFFFFF;
   border-top: 2px solid var(--color-black);
-  padding: 0.65rem 1rem;
+  padding: 0.5rem 0.9rem 0.65rem;
   display: none;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.65rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
   z-index: 999;
   box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
 }
@@ -937,6 +1031,44 @@
   .mobile-sticky-decision-bar {
     display: flex;
   }
+}
+
+@media (min-width: 769px) {
+  .mobile-sticky-decision-bar {
+    display: none !important;
+  }
+}
+
+.sticky-email-reminder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-family: var(--font-thai);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #4A3F35;
+  background-color: var(--color-ivory);
+  border: 1px solid rgba(122, 99, 82, 0.24);
+  border-radius: 4px;
+  padding: 0.26rem 0.55rem;
+  text-align: center;
+}
+
+.sticky-email-icon {
+  width: 13.5px;
+  height: 13.5px;
+  color: #7A6352;
+  flex-shrink: 0;
+}
+
+.sticky-buttons-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
 }
 
 .sticky-choice-btn-upgrade {
