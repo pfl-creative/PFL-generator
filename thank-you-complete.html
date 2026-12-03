@@ -1,33 +1,8 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DDGN5M6J9N"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-DDGN5M6J9N');
-  </script>
-
-  <!-- Meta Pixel Code -->
-  <script>
-    !function(f,b,e,v,n,t,s)
-    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-    n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t,s)}(window, document,'script',
-    'https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', '1612021557290772');
-    fbq('track', 'PageView');
-  </script>
-  <noscript>
-    <img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=1612021557290772&ev=PageView&noscript=1"/>
-  </noscript>
-  <!-- End Meta Pixel Code -->
+  <!-- Consent-Gated Tracking Controller (Meta Pixel 1612021557290772 & GA4 G-DDGN5M6J9N) -->
+  <script src="consent.js"></script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -235,21 +210,28 @@
         <span style="font-style: italic; opacity: 0.8; font-size: 0.85rem;">“Your AI Fashion Creative Friend”</span>
         <span>&copy; 2026 Prompt Fashion Lab. All rights reserved.</span>
       </div>
+      <div class="footer-links">
+        <a href="privacy.html">นโยบายความเป็นส่วนตัว</a>
+        <a href="javascript:void(0)" onclick="window.PFLConsent && window.PFLConsent.openSettings()">ตั้งค่าคุกกี้</a>
+      </div>
     </div>
   </footer>
 
   <!-- ==========================================
-       VERIFIED IDEMPOTENT PURCHASE TRACKING (META PIXEL & GA4)
-       - Fired ONLY on valid Stripe checkout session (?session_id=cs_...)
-       - Persistent cross-session deduplication via localStorage
-       - Stable eventID (sessionId) ensures cross-device deduplication in Meta
+       GA4 PURCHASE TRACKING (META BROWSER PURCHASE DISABLED)
+       - Meta Purchase is handled server-side via Stripe-verified Activepieces CAPI
+       - Meta Pixel PageView & GA4 are gated by consent.js
+       - GA4 purchase tracking preserved below when analytics consent is granted
        ========================================== -->
   <script>
   (function() {
+    if (window.PFLConsent && !window.PFLConsent.hasAnalyticsConsent()) {
+      return;
+    }
+
     const urlParams = new URLSearchParams(window.location.search);
     const sessionId = urlParams.get('session_id') || urlParams.get('checkout_session_id');
     const isTest = urlParams.get('test') === 'true';
-    const testCode = urlParams.get('test_event_code');
 
     // 1. Strict Stripe session validation
     // Purchase must ONLY fire when redirected from Stripe with a valid checkout session ID
@@ -291,26 +273,10 @@
     // Mark as tracked immediately before firing
     markTracked(sessionId);
 
-    // 3. Meta Pixel Purchase Event with stable eventID for deduplication
-    if (typeof window.fbq === 'function') {
-      const eventOptions = { eventID: sessionId };
-      if (testCode) {
-        eventOptions.test_event_code = testCode;
-      }
+    // 3. Meta Browser Purchase Event DISABLED (Server-Authoritative CAPI via Activepieces)
+    // Meta Pixel PageView remains active; Purchase is sent exclusively from verified Stripe webhooks.
 
-      window.fbq('track', 'Purchase', {
-        content_name: 'PFL Photoshoot Generator V3 + Libraries Bundle',
-        content_category: 'AI Tool & Ebook Bundle',
-        content_ids: ['generator_v3_bundle_1240'],
-        content_type: 'product',
-        value: 1240.00,
-        currency: 'THB',
-        num_items: 3
-      }, eventOptions);
-      console.log('[Meta Pixel] Verified Purchase tracked: ฿1,240 (eventID:', sessionId, ')');
-    }
-
-    // 4. GA4 Purchase Event with stable transaction_id
+    // 4. GA4 Purchase Event with stable transaction_id (Preserved)
     if (typeof window.gtag === 'function') {
       window.gtag('event', 'purchase', {
         transaction_id: sessionId,

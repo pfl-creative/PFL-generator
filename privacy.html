@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <!-- Consent-Gated Tracking Controller -->
+  <script src="consent.js"></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="นโยบายความเป็นส่วนตัวและประกาศการใช้คุกกี้ — Prompt Fashion Lab">
+  <title>นโยบายความเป็นส่วนตัวและคุกกี้ | Prompt Fashion Lab</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400;1,600;1,700&family=Prompt:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+
+  <style>
+    .privacy-main {
+      padding: 3.5rem 0 4.5rem;
+      background-color: var(--color-ivory);
+    }
+    .privacy-card {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--color-white);
+      border: 2px solid var(--color-black);
+      border-radius: 16px;
+      box-shadow: 6px 6px 0 var(--color-black);
+      padding: 2.25rem 2rem;
+    }
+    @media (max-width: 640px) {
+      .privacy-card {
+        padding: 1.5rem 1.25rem;
+      }
+    }
+    .privacy-eyebrow {
+      display: inline-block;
+      font-family: var(--font-grotesk);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      background: var(--color-yellow);
+      border: 1.5px solid var(--color-black);
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      margin-bottom: 0.9rem;
+    }
+    .privacy-card h1 {
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      margin-bottom: 0.5rem;
+    }
+    .privacy-meta {
+      font-size: 0.88rem;
+      color: rgba(32, 32, 32, 0.72);
+      margin-bottom: 1.75rem;
+    }
+    .privacy-section {
+      margin-bottom: 1.75rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(32, 32, 32, 0.14);
+    }
+    .privacy-section:last-of-type {
+      border-bottom: none;
+      margin-bottom: 1rem;
+      padding-bottom: 0;
+    }
+    .privacy-section h2 {
+      font-size: 1.15rem;
+      margin-bottom: 0.65rem;
+      color: var(--color-black);
+    }
+    .privacy-section p,
+    .privacy-section li {
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: rgba(32, 32, 32, 0.9);
+      margin-bottom: 0.55rem;
+    }
+    .privacy-section ul {
+      padding-left: 1.25rem;
+      margin-top: 0.4rem;
+    }
+    .privacy-contact-link {
+      color: var(--color-black);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .privacy-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+    .privacy-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.7rem 1.2rem;
+      border-radius: 10px;
+      border: 1.5px solid var(--color-black);
+      font-family: var(--font-thai);
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-decoration: none;
+      color: var(--color-black);
+      background: var(--color-yellow);
+    }
+    .privacy-btn-secondary {
+      background: var(--color-ivory);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container header-container">
+      <a href="index.html" class="logo">
+        PROMPT FASHION <span>LAB</span>
+      </a>
+      <div class="brand-badge">PFL ✦ PRIVACY</div>
+    </div>
+  </header>
+
+  <main class="privacy-main">
+    <div class="container">
+      <article class="privacy-card">
+        <span class="privacy-eyebrow">PRIVACY &amp; COOKIE NOTICE • VERSION v1</span>
+        <h1>นโยบายความเป็นส่วนตัวและประกาศการใช้คุกกี้</h1>
+        <p class="privacy-meta">
+          เว็บไซต์: <strong>generator.promptfashionlab.com</strong> • เวอร์ชันนโยบาย: v1
+        </p>
+
+        <section class="privacy-section">
+          <h2>1. ผู้ให้บริการและการติดต่อ</h2>
+          <p>
+            เว็บไซต์นี้ดำเนินการโดย <strong>Prompt Fashion Lab</strong><br>
+            อีเมลสำหรับติดต่อเกี่ยวกับข้อมูลส่วนบุคคล: <a class="privacy-contact-link" href="mailto:promptfashionlab@gmail.com">promptfashionlab@gmail.com</a>
+          </p>
+        </section>
+
+        <section class="privacy-section">
+          <h2>2. การทำงานพื้นฐานของเว็บไซต์ (การจัดเก็บข้อมูลที่จำเป็น — Essential)</h2>
+          <p>
+            เราใช้การจัดเก็บข้อมูลในเบราว์เซอร์ที่จำเป็นต่อการทำงานพื้นฐานของเว็บไซต์ เช่น การจดจำตัวเลือกความเป็นส่วนตัวของคุณ (<code>localStorage</code>) และการส่งต่อข้อมูลที่จำเป็นในขั้นตอนการชำระเงิน (เช่น รหัสส่วนลด) โดยไม่จำเป็นต้องขอความยินยอมเพิ่มเติม
+          </p>
+          <p>
+            คุณสามารถสั่งซื้อสินค้าและรับสินค้าดิจิทัลทางอีเมลได้ตามปกติ แม้จะเลือกปฏิเสธคุกกี้ที่ไม่จำเป็นทั้งหมด
+          </p>
+        </section>
+
+        <section class="privacy-section">
+          <h2>3. การชำระเงิน การจัดส่งสินค้า และการดูแลลูกค้า (Stripe, Activepieces, Gmail และ Google Sheets)</h2>
+          <ul>
+            <li><strong>การชำระเงินผ่าน Stripe:</strong> เมื่อคุณดำเนินการสั่งซื้อ ระบบจะนำคุณไปยังหน้าชำระเงินของ Stripe เพื่อประมวลผลการชำระเงินอย่างปลอดภัย เราไม่จัดเก็บหมายเลขบัตรเครดิตของคุณบนเว็บไซต์นี้</li>
+            <li><strong>การจัดส่งสินค้าดิจิทัลและการดูแลลูกค้าหลังการขาย:</strong> อีเมลและรายละเอียดคำสั่งซื้อที่คุณกรอกในหน้าชำระเงินของ Stripe จะถูกประมวลผลผ่านระบบอัตโนมัติ (Activepieces) ร่วมกับ <strong>Google Sheets</strong> เพื่อบันทึกคำสั่งซื้อและดูแลลูกค้าหลังการขาย และ <strong>Gmail</strong> เพื่อส่งสินค้าดิจิทัล ลิงก์เข้าใช้งาน และอีเมลยืนยันคำสั่งซื้อที่เกี่ยวข้องกับการสั่งซื้อของคุณ</li>
+          </ul>
+        </section>
+
+        <section class="privacy-section">
+          <h2>4. คุกกี้ที่ไม่จำเป็นและการวัดผลโฆษณา (ทำงานเฉพาะเมื่อคุณอนุญาต)</h2>
+          <p>
+            โดยค่าเริ่มต้น เว็บไซต์จะไม่เปิดใช้งานคุกกี้เพื่อการวิเคราะห์หรือการตลาด จนกว่าคุณจะเลือกอนุญาตผ่านแบนเนอร์หรือหน้าต่างตั้งค่าคุกกี้:
+          </p>
+          <ul>
+            <li>
+              <strong>คุกกี้เพื่อการวิเคราะห์ — Google Analytics 4 (GA4):</strong>
+              ใช้เพื่อดูสถิติการเข้าชมเว็บไซต์และประสิทธิภาพหน้าเว็บในภาพรวม (เปิดใช้งานเฉพาะเมื่อคุณอนุญาตหมวด Analytics)
+            </li>
+            <li>
+              <strong>คุกกี้เพื่อการตลาด — Meta Pixel (รหัส 1612021557290772):</strong>
+              ใช้เพื่อวัดผลการเข้าชมหน้าเว็บ การเริ่มต้นชำระเงิน และประสิทธิภาพของแคมเปญโฆษณาบนแพลตฟอร์มของ Meta (เปิดใช้งานเฉพาะเมื่อคุณอนุญาตหมวด Marketing)
+            </li>
+            <li>
+              <strong>Meta Conversions API (การส่งข้อมูลฝั่งเซิร์ฟเวอร์):</strong>
+              เมื่อคุณอนุญาตหมวด Marketing และทำการสั่งซื้อสินค้าผ่าน Stripe ระบบอัตโนมัติ (Activepieces) จะส่งข้อมูลคำสั่งซื้อ (Purchase) เช่น ยอดชำระ สกุลเงิน รหัสเซสชันการชำระเงิน ตัวระบุโฆษณาที่ได้รับอนุญาต (<code>_fbp</code>, <code>_fbc</code>) และ<strong>อีเมลลูกค้าในรูปแบบแฮชแบบทางเดียว (SHA-256)</strong> ไปยัง Meta เพื่อใช้ในการวัดผลและปรับปรุงโฆษณา ทั้งนี้ ข้อมูลแฮชดังกล่าวไม่ใช่ข้อมูลนิรนาม หากคุณไม่ได้อนุญาตหมวด Marketing ระบบจะไม่ส่งเหตุการณ์การสั่งซื้อฝั่งเซิร์ฟเวอร์นี้ไปยัง Meta
+            </li>
+          </ul>
+        </section>
+
+        <section class="privacy-section">
+          <h2>5. การโอนข้อมูลไปต่างประเทศและระยะเวลาการจัดเก็บข้อมูล</h2>
+          <p><strong>การโอนข้อมูลไปต่างประเทศ</strong><br>
+            Prompt Fashion Lab ใช้บริการจากผู้ให้บริการเทคโนโลยีภายนอก เช่น Stripe, Google (รวมถึง Google Analytics 4, Gmail และ Google Sheets), Meta, Activepieces และ GitHub ซึ่งอาจมีการจัดเก็บหรือประมวลผลข้อมูลส่วนบุคคลในต่างประเทศ เราจะดำเนินการให้มีมาตรการคุ้มครองข้อมูลส่วนบุคคลที่เหมาะสมตามกฎหมายที่เกี่ยวข้อง
+          </p>
+          <p><strong>ระยะเวลาการจัดเก็บข้อมูล</strong><br>
+            เราจะจัดเก็บข้อมูลส่วนบุคคลเท่าที่จำเป็นต่อวัตถุประสงค์ในการให้บริการ การจัดส่งสินค้า การดูแลลูกค้าหลังการขาย การปฏิบัติตามกฎหมาย และการดำเนินการเกี่ยวกับสิทธิหรือข้อเรียกร้องที่เกี่ยวข้อง เมื่อหมดความจำเป็นในการใช้งาน เราจะดำเนินการลบ ทำลาย หรือทำให้ข้อมูลไม่สามารถระบุตัวบุคคลได้ตามความเหมาะสม
+          </p>
+        </section>
+
+        <section class="privacy-section">
+          <h2>6. การถอนความยินยอมและสิทธิของเจ้าของข้อมูลส่วนบุคคล</h2>
+          <p>
+            คุณสามารถเปลี่ยนการตั้งค่าหรือถอนความยินยอมสำหรับคุกกี้ที่ไม่จำเป็นได้ทุกเมื่อผ่านปุ่ม <strong>“ตั้งค่าคุกกี้”</strong> ด้านล่างหรือที่ส่วนท้ายของทุกหน้าเว็บไซต์ เมื่อคุณถอนความยินยอม เว็บไซต์จะหยุดโหลดสคริปต์ที่ไม่จำเป็น ล้างตัวระบุโฆษณาที่เก็บไว้ในเซสชัน และจะไม่ส่งตัวระบุโฆษณาไปยังหน้าชำระเงินในครั้งถัดไป
+          </p>
+          <p>
+            หมายเหตุ: หากคุณได้กดเข้าสู่หน้าชำระเงินของ Stripe ไปแล้วก่อนที่จะถอนความยินยอม ตัวเลือกที่ส่งไปพร้อมเซสชันชำระเงินรอบนั้นจะไม่สามารถยกเลิกย้อนหลังบนหน้า Stripe ที่เปิดอยู่ได้ แต่การถอนความยินยอมจะมีผลทันทีสำหรับเซสชันและการเข้าชมในอนาคต
+          </p>
+          <p><strong>สิทธิของเจ้าของข้อมูลส่วนบุคคล</strong><br>
+            คุณสามารถขอเข้าถึง แก้ไข ลบ ขอรับหรือโอนย้ายข้อมูล จำกัดหรือคัดค้านการประมวลผลข้อมูลส่วนบุคคล รวมถึงถอนความยินยอมและร้องเรียนต่อหน่วยงานที่มีอำนาจได้ตามเงื่อนไขที่กฎหมายกำหนด
+          </p>
+          <p>
+            หากต้องการใช้สิทธิหรือสอบถามเกี่ยวกับข้อมูลส่วนบุคคล สามารถติดต่อเราได้ที่ <a class="privacy-contact-link" href="mailto:promptfashionlab@gmail.com">promptfashionlab@gmail.com</a> โดยเราอาจขอข้อมูลเพิ่มเติมเพื่อยืนยันตัวตน และจะดำเนินการตามระยะเวลาที่กฎหมายกำหนด
+          </p>
+        </section>
+
+        <div class="privacy-actions">
+          <button type="button" class="privacy-btn" onclick="window.PFLConsent && window.PFLConsent.openSettings()">
+            ตั้งค่าคุกกี้
+          </button>
+          <a href="index.html" class="privacy-btn privacy-btn-secondary">
+            ← กลับหน้าหลัก
+          </a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-container">
+      <div class="footer-copy">
+        <span class="footer-brand">PROMPT FASHION LAB</span>
+        <span>&copy; 2026 Prompt Fashion Lab. All rights reserved.</span>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">หน้าหลัก Generator</a>
+        <a href="privacy.html">นโยบายความเป็นส่วนตัว</a>
+        <a href="javascript:void(0)" onclick="window.PFLConsent && window.PFLConsent.openSettings()">ตั้งค่าคุกกี้</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

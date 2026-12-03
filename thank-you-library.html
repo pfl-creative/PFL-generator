@@ -4,8 +4,32 @@
   <meta charset="UTF-8">
   <title>Redirecting...</title>
   <script>
-    // Seamless redirect to thank-you-complete preserving query params
-    window.location.replace('thank-you-complete.html' + window.location.search);
+    (function () {
+      // Seamless redirect to thank-you-complete preserving essential query params (session_id, plan, amount)
+      // Respects persisted consent: omits optional ad click params if marketing consent is not granted
+      var marketingAllowed = false;
+      try {
+        var raw = localStorage.getItem('pfl_consent_v1');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          marketingAllowed = Boolean(parsed && parsed.status === 'decided' && parsed.marketing === true);
+        }
+      } catch (e) {}
+
+      var search = window.location.search || '';
+      if (!marketingAllowed && search) {
+        try {
+          var params = new URLSearchParams(search);
+          ['fbclid', 'gclid', 'fbp', 'fbc', 'msclkid', 'ttclid', 'wbraid', 'gbraid', 'dclid'].forEach(function (k) {
+            params.delete(k);
+          });
+          var cleaned = params.toString();
+          search = cleaned ? ('?' + cleaned) : '';
+        } catch (e) {}
+      }
+
+      window.location.replace('thank-you-complete.html' + search);
+    })();
   </script>
 </head>
 <body>

@@ -1,4 +1,15 @@
 document.addEventListener('DOMContentLoaded', () => {
+  // --- CAPTURE GENUINE META ATTRIBUTION IDENTIFIERS (_fbp / _fbc) ---
+  if (window.PFLMetaAttribution) {
+    window.PFLMetaAttribution.capture();
+    // Re-capture shortly after load in case async fbevents.js sets _fbp/_fbc after DOMContentLoaded
+    setTimeout(() => {
+      if (window.PFLMetaAttribution) {
+        window.PFLMetaAttribution.capture();
+      }
+    }, 1500);
+  }
+
   // --- SCROLL REVEAL ANIMATION ---
   const revealElements = document.querySelectorAll('.reveal');
   
@@ -253,12 +264,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  // Analytics tracking helper (GA4 + Meta Pixel)
+  // Analytics tracking helper (GA4 + Meta Pixel, consent-gated)
   window.trackEvent = function(eventName, params = {}) {
-    if (typeof window.gtag === 'function') {
+    const analyticsAllowed = !window.PFLConsent || window.PFLConsent.hasAnalyticsConsent();
+    const marketingAllowed = !window.PFLConsent || window.PFLConsent.hasMarketingConsent();
+
+    if (analyticsAllowed && typeof window.gtag === 'function') {
       window.gtag('event', eventName, params);
     }
-    if (typeof window.fbq === 'function') {
+    if (marketingAllowed && typeof window.fbq === 'function') {
       if (eventName === 'checkout_start') {
         window.fbq('track', 'InitiateCheckout', {
           content_name: 'PFL Photoshoot Generator V3',
@@ -294,13 +308,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Checkout redirect logic with source tracking & pre-checkout upsell flow
   window.checkout = function(source = 'general') {
+    // Refresh genuine Meta attribution capture (or clear if marketing consent is not granted)
+    if (window.PFLMetaAttribution) {
+      window.PFLMetaAttribution.capture();
+    }
     window.trackEvent('checkout_start', { 
       source: source, 
       product: 'PFL Photoshoot Generator V3',
       price: 990
     });
-    // Redirect to pre-checkout upsell page, preserving UTM parameters
+    // Redirect to pre-checkout upsell page, preserving UTM and promo parameters
     const searchParams = new URLSearchParams(window.location.search);
+    // Strip optional ad click identifiers if user explicitly rejected marketing consent
+    if (window.PFLConsent) {
+      const cState = window.PFLConsent.getState();
+      if (cState.status === 'decided' && !cState.marketing) {
+        ['fbclid', 'gclid', 'fbp', 'fbc', 'msclkid', 'ttclid', 'wbraid', 'gbraid', 'dclid'].forEach(k => searchParams.delete(k));
+      }
+    }
     if (source && !searchParams.has('source')) {
       searchParams.set('source', source);
     }

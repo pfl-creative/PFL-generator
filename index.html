@@ -1,33 +1,8 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DDGN5M6J9N"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-DDGN5M6J9N');
-  </script>
-
-  <!-- Meta Pixel Code -->
-  <script>
-    !function(f,b,e,v,n,t,s)
-    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-    n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t,s)}(window, document,'script',
-    'https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', '1612021557290772');
-    fbq('track', 'PageView');
-  </script>
-  <noscript>
-    <img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=1612021557290772&ev=PageView&noscript=1"/>
-  </noscript>
-  <!-- End Meta Pixel Code -->
+  <!-- Consent-Gated Tracking Controller (Meta Pixel 1612021557290772 & GA4 G-DDGN5M6J9N) -->
+  <script src="consent.js"></script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -942,6 +917,8 @@
         <a href="#why-v3">Why V3</a>
         <a href="#offer">Offer</a>
         <a href="#faq">FAQ</a>
+        <a href="privacy.html">นโยบายความเป็นส่วนตัว</a>
+        <a href="javascript:void(0)" onclick="window.PFLConsent && window.PFLConsent.openSettings()">ตั้งค่าคุกกี้</a>
       </div>
     </div>
   </footer>
@@ -960,6 +937,7 @@
   </div>
 
   <!-- Script Import -->
+  <script src="meta-attribution.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

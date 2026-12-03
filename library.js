@@ -4,9 +4,24 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  // --- 1. PRESERVE UTM PARAMETERS TO STRIPE CHECKOUT ---
+  // --- 0. CAPTURE GENUINE META ATTRIBUTION IDENTIFIERS (_fbp / _fbc) ---
+  if (window.PFLMetaAttribution) {
+    window.PFLMetaAttribution.capture();
+    // Re-capture shortly after load in case async fbevents.js sets _fbp/_fbc after DOMContentLoaded
+    setTimeout(() => {
+      if (window.PFLMetaAttribution) {
+        window.PFLMetaAttribution.capture();
+      }
+    }, 1500);
+  }
+
+  // --- 1. PRESERVE UTM PARAMETERS & META ATTRIBUTION TO STRIPE CHECKOUT ---
   function getStripeUrlWithParams(baseUrl) {
     try {
+      if (window.PFLMetaAttribution && typeof window.PFLMetaAttribution.buildStripePaymentUrl === 'function') {
+        return window.PFLMetaAttribution.buildStripePaymentUrl(baseUrl);
+      }
+
       const currentParams = new URLSearchParams(window.location.search);
       const targetUrl = new URL(baseUrl);
       
@@ -34,8 +49,11 @@ document.addEventListener('DOMContentLoaded', () => {
       ? 'https://buy.stripe.com/7sY7sL7kd3Lj0c95NtcIE04' 
       : 'https://buy.stripe.com/7sYbJ10VP1DbcYV2BhcIE03';
 
-    // Meta Pixel InitiateCheckout Event
-    if (typeof window.fbq === 'function') {
+    const marketingAllowed = !window.PFLConsent || window.PFLConsent.hasMarketingConsent();
+    const analyticsAllowed = !window.PFLConsent || window.PFLConsent.hasAnalyticsConsent();
+
+    // Meta Pixel InitiateCheckout Event (only when marketing consent granted)
+    if (marketingAllowed && typeof window.fbq === 'function') {
       window.fbq('track', 'InitiateCheckout', {
         content_name: productName,
         content_category: isBundle ? 'Bundle Offer' : 'Single Product',
@@ -44,8 +62,8 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // GA4 begin_checkout Event
-    if (typeof window.gtag === 'function') {
+    // GA4 begin_checkout Event (only when analytics consent granted)
+    if (analyticsAllowed && typeof window.gtag === 'function') {
       window.gtag('event', 'begin_checkout', {
         value: price,
         currency: 'THB',
