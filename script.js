@@ -32,10 +32,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- FAQ ACCORDION ---
   const faqItems = document.querySelectorAll('.faq-item');
+  const faqButtons = Array.from(document.querySelectorAll('.faq-question-btn'));
   
-  faqItems.forEach(item => {
+  faqItems.forEach((item, idx) => {
     const button = item.querySelector('.faq-question-btn');
     const answer = item.querySelector('.faq-answer');
+    if (!button || !answer) return;
     
     button.addEventListener('click', () => {
       const isActive = item.classList.contains('active');
@@ -43,13 +45,33 @@ document.addEventListener('DOMContentLoaded', () => {
       // Close all open items first
       faqItems.forEach(otherItem => {
         otherItem.classList.remove('active');
-        otherItem.querySelector('.faq-answer').style.maxHeight = null;
+        const otherBtn = otherItem.querySelector('.faq-question-btn');
+        const otherAns = otherItem.querySelector('.faq-answer');
+        if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+        if (otherAns) otherAns.style.maxHeight = null;
       });
       
       if (!isActive) {
         item.classList.add('active');
+        button.setAttribute('aria-expanded', 'true');
         // Set dynamic max-height based on scroll height
         answer.style.maxHeight = answer.scrollHeight + 'px';
+      }
+    });
+
+    button.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        faqButtons[(idx + 1) % faqButtons.length].focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        faqButtons[(idx - 1 + faqButtons.length) % faqButtons.length].focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        faqButtons[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        faqButtons[faqButtons.length - 1].focus();
       }
     });
   });
