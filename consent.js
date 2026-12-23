@@ -116,23 +116,33 @@
     try {
       if (typeof sessionStorage !== 'undefined') {
         sessionStorage.removeItem('pfl_meta_attribution_v1');
+        sessionStorage.removeItem('pfl_openai_attribution_v1');
       }
     } catch (e) {}
 
     if (typeof window !== 'undefined' && window.PFLMetaAttribution && typeof window.PFLMetaAttribution.clear === 'function') {
       window.PFLMetaAttribution.clear();
     }
+    if (typeof window !== 'undefined' && window.PFLOpenAITracking && typeof window.PFLOpenAITracking.clear === 'function') {
+      window.PFLOpenAITracking.clear();
+    }
 
-    // 2. Revoke Meta Pixel consent if already loaded in this tab
+    // 2. Revoke Meta Pixel & OpenAI Ads Pixel consent if loaded in this tab
     if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
       try {
         window.fbq('consent', 'revoke');
       } catch (e) {}
     }
+    if (typeof window !== 'undefined' && typeof window.oaiq === 'function') {
+      try {
+        window.oaiq('consent', false);
+      } catch (e) {}
+    }
 
-    // 3. Best-effort expire first-party Meta attribution cookies
+    // 3. Best-effort expire first-party attribution cookies
     expireCookie('_fbp');
     expireCookie('_fbc');
+    expireCookie('__oppref');
   }
 
   function clearAnalyticsCookies() {
@@ -211,6 +221,11 @@
 
     if (state.status === 'decided' && state.marketing) {
       loadMetaPixel();
+      if (typeof window !== 'undefined' && typeof window.oaiq === 'function') {
+        try {
+          window.oaiq('consent', true);
+        } catch (e) {}
+      }
       if (triggerAttributionCapture && typeof window !== 'undefined' && window.PFLMetaAttribution) {
         window.PFLMetaAttribution.capture();
         setTimeout(function () {
@@ -218,6 +233,9 @@
             window.PFLMetaAttribution.capture();
           }
         }, 1500);
+      }
+      if (triggerAttributionCapture && typeof window !== 'undefined' && window.PFLOpenAITracking) {
+        window.PFLOpenAITracking.captureOppref();
       }
     } else {
       clearMarketingData();
@@ -438,10 +456,10 @@
       '  </div>',
       '  <div class="pfl-consent-row">',
       '    <div class="pfl-consent-row-top">',
-      '      <label class="pfl-consent-row-title" for="pflConsentMarketing">คุกกี้เพื่อการตลาดและวัดผลโฆษณา (Meta)</label>',
+      '      <label class="pfl-consent-row-title" for="pflConsentMarketing">คุกกี้เพื่อการตลาดและวัดผลโฆษณา (Meta / OpenAI)</label>',
       '      <input type="checkbox" id="pflConsentMarketing" class="pfl-consent-switch">',
       '    </div>',
-      '    <p class="pfl-consent-row-desc">อนุญาตให้ใช้ Meta Pixel, ตัวระบุโฆษณา (_fbp/_fbc) และ Meta Conversions API รวมถึงการส่งข้อมูลคำสั่งซื้อและอีเมลในรูปแบบแฮชแบบทางเดียว (SHA-256) ไปยัง Meta เพื่อวัดผลโฆษณา</p>',
+      '    <p class="pfl-consent-row-desc">อนุญาตให้ใช้ Meta Pixel, OpenAI Ads Pixel, ตัวระบุโฆษณา (_fbp/_fbc/__oppref) และ Meta Conversions API รวมถึงการส่งข้อมูลคำสั่งซื้อและอีเมลในรูปแบบแฮชแบบทางเดียว (SHA-256) ไปยัง Meta เพื่อวัดผลโฆษณา</p>',
       '  </div>',
       '  <div class="pfl-consent-modal-actions">',
       '    <button type="button" class="pfl-consent-btn pfl-consent-btn-accept" id="pflModalAccept">ยอมรับทั้งหมด</button>',

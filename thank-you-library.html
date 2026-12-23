@@ -20,7 +20,7 @@
       if (!marketingAllowed && search) {
         try {
           var params = new URLSearchParams(search);
-          ['fbclid', 'gclid', 'fbp', 'fbc', 'msclkid', 'ttclid', 'wbraid', 'gbraid', 'dclid'].forEach(function (k) {
+          ['fbclid', 'gclid', 'fbp', 'fbc', 'oppref', 'msclkid', 'ttclid', 'wbraid', 'gbraid', 'dclid'].forEach(function (k) {
             params.delete(k);
           });
           var cleaned = params.toString();

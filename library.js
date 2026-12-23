@@ -62,6 +62,11 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
+    // OpenAI Ads Pixel checkout_started Event (only when initiating actual Stripe checkout + marketing consent granted)
+    if (window.PFLOpenAITracking && typeof window.PFLOpenAITracking.trackCheckoutStarted === 'function') {
+      window.PFLOpenAITracking.trackCheckoutStarted(plan);
+    }
+
     // GA4 begin_checkout Event (only when analytics consent granted)
     if (analyticsAllowed && typeof window.gtag === 'function') {
       window.gtag('event', 'begin_checkout', {

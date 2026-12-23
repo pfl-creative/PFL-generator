@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <!-- OpenAI / ChatGPT Ads Pixel -->
-  <script>!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"YcAx7fgB54j1vgXyU4RtgB",debug:true});</script>
+  <!-- OpenAI / ChatGPT Ads Pixel (Consent-Gated via consent.js + openai-tracking.js) -->
+  <script>!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("consent",false);oaiq("init",{pixelId:"YcAx7fgB54j1vgXyU4RtgB",debug:false});</script>
 
   <!-- Consent-Gated Tracking Controller -->
   <script src="consent.js"></script>
+  <script src="openai-tracking.js"></script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -178,13 +179,17 @@
               <strong>Meta Conversions API (การส่งข้อมูลฝั่งเซิร์ฟเวอร์):</strong>
               เมื่อคุณอนุญาตหมวด Marketing และทำการสั่งซื้อสินค้าผ่าน Stripe ระบบอัตโนมัติ (Activepieces) จะส่งข้อมูลคำสั่งซื้อ (Purchase) เช่น ยอดชำระ สกุลเงิน รหัสเซสชันการชำระเงิน ตัวระบุโฆษณาที่ได้รับอนุญาต (<code>_fbp</code>, <code>_fbc</code>) และ<strong>อีเมลลูกค้าในรูปแบบแฮชแบบทางเดียว (SHA-256)</strong> ไปยัง Meta เพื่อใช้ในการวัดผลและปรับปรุงโฆษณา ทั้งนี้ ข้อมูลแฮชดังกล่าวไม่ใช่ข้อมูลนิรนาม หากคุณไม่ได้อนุญาตหมวด Marketing ระบบจะไม่ส่งเหตุการณ์การสั่งซื้อฝั่งเซิร์ฟเวอร์นี้ไปยัง Meta
             </li>
+            <li>
+              <strong>คุกกี้เพื่อการตลาด — OpenAI / ChatGPT Ads Pixel:</strong>
+              ใช้เพื่อวัดผลการเข้าชมหน้าเว็บ การดูรายละเอียดสินค้า การรับชมวิดีโอตัวอย่าง การเริ่มต้นชำระเงิน และประสิทธิภาพของแคมเปญโฆษณาบนแพลตฟอร์มของ OpenAI รวมถึงการเก็บรักษาตัวระบุคลิกโฆษณาที่ได้รับจริง (<code>oppref</code> / <code>__oppref</code>) โดยระบบจะปิดการส่งข้อมูลวัดผลไว้เป็นค่าเริ่มต้น และเปิดใช้งานเฉพาะเมื่อคุณอนุญาตหมวด Marketing เท่านั้น
+            </li>
           </ul>
         </section>
 
         <section class="privacy-section">
           <h2>5. การโอนข้อมูลไปต่างประเทศและระยะเวลาการจัดเก็บข้อมูล</h2>
           <p><strong>การโอนข้อมูลไปต่างประเทศ</strong><br>
-            Prompt Fashion Lab ใช้บริการจากผู้ให้บริการเทคโนโลยีภายนอก เช่น Stripe, Google (รวมถึง Google Analytics 4, Gmail และ Google Sheets), Meta, Activepieces และ GitHub ซึ่งอาจมีการจัดเก็บหรือประมวลผลข้อมูลส่วนบุคคลในต่างประเทศ เราจะดำเนินการให้มีมาตรการคุ้มครองข้อมูลส่วนบุคคลที่เหมาะสมตามกฎหมายที่เกี่ยวข้อง
+            Prompt Fashion Lab ใช้บริการจากผู้ให้บริการเทคโนโลยีภายนอก เช่น Stripe, Google (รวมถึง Google Analytics 4, Gmail และ Google Sheets), Meta, OpenAI, Activepieces และ GitHub ซึ่งอาจมีการจัดเก็บหรือประมวลผลข้อมูลส่วนบุคคลในต่างประเทศ เราจะดำเนินการให้มีมาตรการคุ้มครองข้อมูลส่วนบุคคลที่เหมาะสมตามกฎหมายที่เกี่ยวข้อง
           </p>
           <p><strong>ระยะเวลาการจัดเก็บข้อมูล</strong><br>
             เราจะจัดเก็บข้อมูลส่วนบุคคลเท่าที่จำเป็นต่อวัตถุประสงค์ในการให้บริการ การจัดส่งสินค้า การดูแลลูกค้าหลังการขาย การปฏิบัติตามกฎหมาย และการดำเนินการเกี่ยวกับสิทธิหรือข้อเรียกร้องที่เกี่ยวข้อง เมื่อหมดความจำเป็นในการใช้งาน เราจะดำเนินการลบ ทำลาย หรือทำให้ข้อมูลไม่สามารถระบุตัวบุคคลได้ตามความเหมาะสม

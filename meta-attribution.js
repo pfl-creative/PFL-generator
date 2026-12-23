@@ -53,6 +53,7 @@
     gclid: true,
     fbp: true,
     fbc: true,
+    oppref: true,
     msclkid: true,
     ttclid: true,
     wbraid: true,

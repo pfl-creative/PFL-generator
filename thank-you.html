@@ -1,16 +1,18 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <!-- OpenAI / ChatGPT Ads Pixel -->
-  <script>!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"YcAx7fgB54j1vgXyU4RtgB",debug:true});</script>
+  <!-- OpenAI / ChatGPT Ads Pixel (Consent-Gated via consent.js + openai-tracking.js) -->
+  <script>!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("consent",false);oaiq("init",{pixelId:"YcAx7fgB54j1vgXyU4RtgB",debug:false});</script>
 
-  <!-- Consent-Gated Tracking Controller (Meta Pixel 1612021557290772 & GA4 G-DDGN5M6J9N) -->
+  <!-- Consent-Gated Tracking Controller (Meta Pixel 1612021557290772, OpenAI Pixel & GA4 G-DDGN5M6J9N) -->
   <script src="consent.js"></script>
+  <script src="openai-tracking.js"></script>
 
   <!-- ==========================================
-       GA4 PURCHASE TRACKING (META BROWSER PURCHASE DISABLED)
+       GA4 PURCHASE TRACKING (META & OPENAI BROWSER PURCHASE DISABLED)
        - Meta Purchase is handled server-side via Stripe-verified Activepieces CAPI
-       - Meta Pixel PageView & GA4 are gated by consent.js
+       - OpenAI order_created is NOT fired from unverified static URL parameters
+       - Meta Pixel PageView, OpenAI page_viewed & GA4 are gated by consent.js
        - GA4 purchase tracking preserved below when analytics consent is granted
        ========================================== -->
   <script>
