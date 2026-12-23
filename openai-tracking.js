@@ -39,19 +39,25 @@
     demo_clicked: false
   };
 
-  function hasMarketingConsent() {
+  function hasOpenAIConsent() {
     try {
-      if (typeof window !== 'undefined' && window.__PFL_ATTRIBUTION_CONSENT__ === false) {
+      if (typeof window !== 'undefined' && (window.__PFL_ATTRIBUTION_CONSENT__ === false || window.__PFL_OPENAI_CONSENT__ === false)) {
         return false;
       }
-      if (typeof window !== 'undefined' && window.PFLConsent && typeof window.PFLConsent.hasMarketingConsent === 'function') {
-        return window.PFLConsent.hasMarketingConsent() === true;
+      if (typeof window !== 'undefined' && window.PFLConsent && typeof window.PFLConsent.hasOpenAIConsent === 'function') {
+        return window.PFLConsent.hasOpenAIConsent() === true;
       }
       if (typeof localStorage !== 'undefined') {
         var raw = localStorage.getItem('pfl_consent_v1');
         if (raw) {
           var parsed = JSON.parse(raw);
-          return Boolean(parsed && parsed.status === 'decided' && parsed.marketing === true);
+          // Requires BOTH valid Marketing consent AND explicit acceptance of the updated OpenAI notice
+          return Boolean(
+            parsed &&
+            parsed.status === 'decided' &&
+            parsed.marketing === true &&
+            parsed.openaiNoticeAccepted === true
+          );
         }
       }
       return false;
@@ -125,14 +131,14 @@
 
   /**
    * Captures genuine oppref from URL query string or __oppref cookie ONLY when
-   * marketing consent is granted. Clears stored oppref if consent is not granted.
-   * Never fabricates an oppref value.
+   * OpenAI-specific consent is granted (Marketing + updated OpenAI notice accepted).
+   * Clears stored oppref if OpenAI consent is not granted. Never fabricates oppref.
    */
   function captureOppref(options) {
     var opts = options || {};
     var useStorage = opts.useStorage !== false;
 
-    if (!hasMarketingConsent()) {
+    if (!hasOpenAIConsent()) {
       if (useStorage) clear();
       return null;
     }
@@ -174,13 +180,13 @@
 
   /**
    * Safely handles genuine oppref across internal navigation (e.g., index.html -> library.html):
-   * - If marketing consent is explicitly granted: ensures genuine captured oppref is preserved.
-   * - If marketing consent is explicitly rejected: deletes oppref immediately.
-   * - If consent is still unset: does not read/store anything in sessionStorage and never fabricates oppref.
+   * - If OpenAI consent is explicitly granted: ensures genuine captured oppref is preserved.
+   * - If Marketing was rejected OR OpenAI renewal was explicitly declined: deletes oppref immediately.
+   * - If visitor is undecided/pending renewal: does not read/store anything in sessionStorage and never fabricates oppref.
    */
   function preserveOpprefOnParams(searchParams) {
     if (!searchParams) return;
-    if (hasMarketingConsent()) {
+    if (hasOpenAIConsent()) {
       var oppref = captureOppref();
       if (oppref && !searchParams.has('oppref')) {
         searchParams.set('oppref', oppref);
@@ -190,7 +196,7 @@
     try {
       if (typeof window !== 'undefined' && window.PFLConsent && typeof window.PFLConsent.getState === 'function') {
         var cState = window.PFLConsent.getState();
-        if (cState && cState.status === 'decided' && !cState.marketing) {
+        if (cState && cState.status === 'decided' && (!cState.marketing || cState.openaiNoticeStatus === 'declined')) {
           searchParams.delete('oppref');
         }
       }
@@ -263,7 +269,7 @@
   }
 
   function canCallOaiq() {
-    return hasMarketingConsent() && typeof window !== 'undefined' && typeof window.oaiq === 'function';
+    return hasOpenAIConsent() && typeof window !== 'undefined' && typeof window.oaiq === 'function';
   }
 
   /**
@@ -462,7 +468,7 @@
   }
 
   function handleConsentState() {
-    if (hasMarketingConsent()) {
+    if (hasOpenAIConsent()) {
       captureOppref();
       trackPageViewed();
       trackContentsViewed();
@@ -478,7 +484,7 @@
     initialized = true;
     if (typeof window !== 'undefined' && window.PFLConsent && typeof window.PFLConsent.onChange === 'function') {
       window.PFLConsent.onChange(function (nextState) {
-        if (nextState && nextState.status === 'decided' && nextState.marketing === true) {
+        if (nextState && nextState.status === 'decided' && nextState.marketing === true && nextState.openaiNoticeAccepted === true) {
           handleConsentState();
         } else {
           clear();
@@ -494,7 +500,8 @@
   return {
     OPPREF_STORAGE_KEY: OPPREF_STORAGE_KEY,
     ORDER_DEDUP_KEY: ORDER_DEDUP_KEY,
-    hasMarketingConsent: hasMarketingConsent,
+    hasOpenAIConsent: hasOpenAIConsent,
+    hasMarketingConsent: hasOpenAIConsent,
     captureOppref: captureOppref,
     getOppref: getOppref,
     clear: clear,

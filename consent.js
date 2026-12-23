@@ -19,6 +19,7 @@
   var STORAGE_KEY = 'pfl_consent_v1';
   var POLICY_VERSION = 'v1';
   var POLICY_DATE = '2026-12-03';
+  var OPENAI_NOTICE_VERSION = '2026-12-23';
   var META_PIXEL_ID = '1612021557290772';
   var GA4_MEASUREMENT_ID = 'G-DDGN5M6J9N';
 
@@ -34,6 +35,9 @@
       essential: true,
       analytics: false,
       marketing: false,
+      openaiNoticeAccepted: false,
+      openaiNoticeStatus: 'pending',
+      openaiNoticeVersion: null,
       status: 'unset',
       updatedAt: null
     };
@@ -50,12 +54,29 @@
       if (parsed.version !== POLICY_VERSION || parsed.status !== 'decided') {
         return defaultState();
       }
+      var marketing = parsed.marketing === true;
+      // NEVER auto-grant OpenAI consent from legacy Meta-only v1 records
+      var openaiAccepted = marketing && parsed.openaiNoticeAccepted === true;
+      var openaiStatus;
+      if (parsed.openaiNoticeStatus === 'accepted' && openaiAccepted) {
+        openaiStatus = 'accepted';
+      } else if (parsed.openaiNoticeStatus === 'declined') {
+        openaiStatus = 'declined';
+      } else if (!marketing) {
+        openaiStatus = 'declined';
+      } else {
+        // Legacy Meta-only v1 Marketing visitor: preserve Meta, keep OpenAI disabled, prompt renewal once
+        openaiStatus = 'pending';
+      }
       return {
         version: POLICY_VERSION,
         policyDate: parsed.policyDate || POLICY_DATE,
         essential: true,
         analytics: parsed.analytics === true,
-        marketing: parsed.marketing === true,
+        marketing: marketing,
+        openaiNoticeAccepted: openaiAccepted,
+        openaiNoticeStatus: openaiStatus,
+        openaiNoticeVersion: typeof parsed.openaiNoticeVersion === 'string' ? parsed.openaiNoticeVersion : null,
         status: 'decided',
         updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : null
       };
@@ -77,16 +98,22 @@
 
   function syncGlobalFlags(state) {
     if (typeof window === 'undefined') return;
+    var marketingGranted = state.status === 'decided' && state.marketing === true;
+    var openaiGranted = marketingGranted && state.openaiNoticeAccepted === true;
     window.PFL_CONSENT = {
       version: state.version,
       policyDate: state.policyDate,
       essential: true,
       analytics: state.analytics === true,
       marketing: state.marketing === true,
+      openaiNoticeAccepted: state.openaiNoticeAccepted === true,
+      openaiNoticeStatus: state.openaiNoticeStatus,
+      openaiNoticeVersion: state.openaiNoticeVersion,
       status: state.status,
       updatedAt: state.updatedAt
     };
-    window.__PFL_ATTRIBUTION_CONSENT__ = state.status === 'decided' && state.marketing === true;
+    window.__PFL_ATTRIBUTION_CONSENT__ = marketingGranted;
+    window.__PFL_OPENAI_CONSENT__ = openaiGranted;
     window['ga-disable-' + GA4_MEASUREMENT_ID] = !(state.status === 'decided' && state.analytics === true);
   }
 
@@ -111,38 +138,51 @@
     }
   }
 
-  function clearMarketingData() {
-    // 1. Clear preserved attribution in sessionStorage immediately
+  function clearOpenAIData() {
     try {
       if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.removeItem('pfl_meta_attribution_v1');
         sessionStorage.removeItem('pfl_openai_attribution_v1');
       }
     } catch (e) {}
 
-    if (typeof window !== 'undefined' && window.PFLMetaAttribution && typeof window.PFLMetaAttribution.clear === 'function') {
-      window.PFLMetaAttribution.clear();
-    }
     if (typeof window !== 'undefined' && window.PFLOpenAITracking && typeof window.PFLOpenAITracking.clear === 'function') {
       window.PFLOpenAITracking.clear();
     }
 
-    // 2. Revoke Meta Pixel & OpenAI Ads Pixel consent if loaded in this tab
-    if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
-      try {
-        window.fbq('consent', 'revoke');
-      } catch (e) {}
-    }
     if (typeof window !== 'undefined' && typeof window.oaiq === 'function') {
       try {
         window.oaiq('consent', false);
       } catch (e) {}
     }
 
-    // 3. Best-effort expire first-party attribution cookies
+    expireCookie('__oppref');
+  }
+
+  function clearMarketingData() {
+    // 1. Clear preserved attribution in sessionStorage immediately
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem('pfl_meta_attribution_v1');
+      }
+    } catch (e) {}
+
+    if (typeof window !== 'undefined' && window.PFLMetaAttribution && typeof window.PFLMetaAttribution.clear === 'function') {
+      window.PFLMetaAttribution.clear();
+    }
+
+    // 2. Revoke Meta Pixel consent if loaded in this tab
+    if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
+      try {
+        window.fbq('consent', 'revoke');
+      } catch (e) {}
+    }
+
+    // 3. Best-effort expire first-party Meta attribution cookies
     expireCookie('_fbp');
     expireCookie('_fbc');
-    expireCookie('__oppref');
+
+    // 4. Also revoke OpenAI Pixel consent and clear OpenAI attribution data
+    clearOpenAIData();
   }
 
   function clearAnalyticsCookies() {
@@ -221,11 +261,6 @@
 
     if (state.status === 'decided' && state.marketing) {
       loadMetaPixel();
-      if (typeof window !== 'undefined' && typeof window.oaiq === 'function') {
-        try {
-          window.oaiq('consent', true);
-        } catch (e) {}
-      }
       if (triggerAttributionCapture && typeof window !== 'undefined' && window.PFLMetaAttribution) {
         window.PFLMetaAttribution.capture();
         setTimeout(function () {
@@ -234,8 +269,20 @@
           }
         }, 1500);
       }
-      if (triggerAttributionCapture && typeof window !== 'undefined' && window.PFLOpenAITracking) {
-        window.PFLOpenAITracking.captureOppref();
+
+      // OpenAI requires BOTH valid Marketing consent AND explicit acceptance of the updated OpenAI notice
+      if (state.openaiNoticeAccepted === true) {
+        if (typeof window !== 'undefined' && typeof window.oaiq === 'function') {
+          try {
+            window.oaiq('consent', true);
+          } catch (e) {}
+        }
+        if (triggerAttributionCapture && typeof window !== 'undefined' && window.PFLOpenAITracking) {
+          window.PFLOpenAITracking.captureOppref();
+        }
+      } else {
+        // Returning legacy Meta-only visitor: keep Meta intact, keep OpenAI strictly disabled
+        clearOpenAIData();
       }
     } else {
       clearMarketingData();
@@ -251,12 +298,32 @@
   }
 
   function setConsent(prefs) {
+    var marketing = Boolean(prefs && prefs.marketing);
+    var openaiAccepted = false;
+    var openaiStatus = 'declined';
+
+    if (marketing) {
+      if (prefs && typeof prefs.openaiNoticeAccepted === 'boolean') {
+        openaiAccepted = prefs.openaiNoticeAccepted;
+      } else {
+        openaiAccepted = true;
+      }
+      if (prefs && (prefs.openaiNoticeStatus === 'accepted' || prefs.openaiNoticeStatus === 'declined')) {
+        openaiStatus = prefs.openaiNoticeStatus;
+      } else {
+        openaiStatus = openaiAccepted ? 'accepted' : 'declined';
+      }
+    }
+
     var next = {
       version: POLICY_VERSION,
       policyDate: POLICY_DATE,
       essential: true,
       analytics: Boolean(prefs && prefs.analytics),
-      marketing: Boolean(prefs && prefs.marketing),
+      marketing: marketing,
+      openaiNoticeAccepted: openaiAccepted,
+      openaiNoticeStatus: openaiStatus,
+      openaiNoticeVersion: OPENAI_NOTICE_VERSION,
       status: 'decided',
       updatedAt: new Date().toISOString()
     };
@@ -264,6 +331,7 @@
     writeState(next);
     applyState(next, true);
     hideBanner();
+    hideRenewalBanner();
     closeSettings();
     notifyListeners(next);
     return next;
@@ -271,6 +339,39 @@
 
   function hasMarketingConsent() {
     return currentState.status === 'decided' && currentState.marketing === true;
+  }
+
+  function hasOpenAIConsent() {
+    return currentState.status === 'decided' &&
+      currentState.marketing === true &&
+      currentState.openaiNoticeAccepted === true;
+  }
+
+  function needsOpenAIRenewal(state) {
+    var s = state || currentState;
+    return s.status === 'decided' &&
+      s.marketing === true &&
+      s.openaiNoticeAccepted !== true &&
+      s.openaiNoticeStatus === 'pending';
+  }
+
+  function acceptOpenAIRenewal() {
+    return setConsent({
+      analytics: currentState.analytics === true,
+      marketing: true,
+      openaiNoticeAccepted: true,
+      openaiNoticeStatus: 'accepted'
+    });
+  }
+
+  function declineOpenAIRenewal() {
+    // Preserves existing Meta Marketing & Analytics choices; keeps OpenAI disabled and stops re-prompting
+    return setConsent({
+      analytics: currentState.analytics === true,
+      marketing: currentState.marketing === true,
+      openaiNoticeAccepted: false,
+      openaiNoticeStatus: 'declined'
+    });
   }
 
   function hasAnalyticsConsent() {
@@ -368,7 +469,11 @@
       '.pfl-consent-modal-actions {',
       '  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;',
       '}',
-      '.pfl-consent-modal-actions .pfl-consent-btn-save { grid-column: 1 / -1; }'
+      '.pfl-consent-modal-actions .pfl-consent-btn-save { grid-column: 1 / -1; }',
+      '.pfl-consent-banner-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }',
+      '.pfl-consent-dismiss { background: transparent; border: none; color: #202020; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 2px; opacity: 0.72; }',
+      '.pfl-consent-dismiss:hover { opacity: 1; }',
+      '.pfl-consent-legacy-note { margin: 6px 0 0; font-size: 11.5px; color: #7A5410; background: #FFF8DF; border: 1px solid rgba(32,32,32,0.18); border-radius: 6px; padding: 6px 8px; }'
     ].join('\n');
 
     var styleEl = document.createElement('style');
@@ -380,6 +485,12 @@
   function hideBanner() {
     if (typeof document === 'undefined') return;
     var el = document.getElementById('pflConsentBanner');
+    if (el) el.style.display = 'none';
+  }
+
+  function hideRenewalBanner() {
+    if (typeof document === 'undefined') return;
+    var el = document.getElementById('pflOpenAIRenewalBanner');
     if (el) el.style.display = 'none';
   }
 
@@ -395,8 +506,13 @@
     var wrap = document.getElementById('pflConsentModalWrap');
     var analyticsBox = document.getElementById('pflConsentAnalytics');
     var marketingBox = document.getElementById('pflConsentMarketing');
+    var legacyNote = document.getElementById('pflLegacyOpenAINote');
     if (analyticsBox) analyticsBox.checked = hasAnalyticsConsent();
     if (marketingBox) marketingBox.checked = hasMarketingConsent();
+    if (legacyNote) {
+      var showLegacyNote = hasMarketingConsent() && !hasOpenAIConsent();
+      legacyNote.style.display = showLegacyNote ? 'block' : 'none';
+    }
     if (wrap) wrap.classList.add('open');
   }
 
@@ -405,7 +521,7 @@
     uiMounted = true;
     injectStyles();
 
-    // 1. Floating non-obstructive consent banner (shown only when unset)
+    // 1. Floating non-obstructive consent banner for NEW visitors (shown only when unset)
     var banner = document.createElement('aside');
     banner.id = 'pflConsentBanner';
     banner.className = 'pfl-consent-banner';
@@ -414,7 +530,7 @@
     banner.style.display = currentState.status === 'unset' ? 'block' : 'none';
     banner.innerHTML = [
       '<p class="pfl-consent-title">Your privacy matters.</p>',
-      '<p class="pfl-consent-desc">เราใช้คุกกี้เพื่อให้เว็บไซต์ทำงานได้อย่างเหมาะสม และใช้ข้อมูลเพื่อวิเคราะห์และปรับปรุงโฆษณาเมื่อคุณอนุญาต</p>',
+      '<p class="pfl-consent-desc">เราใช้คุกกี้ที่จำเป็นเพื่อให้เว็บไซต์ทำงานได้ปกติ และเมื่อคุณอนุญาต เราจะใช้คุกกี้เพื่อวิเคราะห์การใช้งานและวัดผลโฆษณาร่วมกับ Meta และ OpenAI</p>',
       '<div class="pfl-consent-actions">',
       '  <button type="button" class="pfl-consent-btn pfl-consent-btn-accept" id="pflBannerAccept">ยอมรับทั้งหมด</button>',
       '  <button type="button" class="pfl-consent-btn pfl-consent-btn-reject" id="pflBannerReject">ใช้เฉพาะคุกกี้ที่จำเป็น</button>',
@@ -425,6 +541,30 @@
       '</div>'
     ].join('');
     document.body.appendChild(banner);
+
+    // 1B. One-time renewal banner for RETURNING legacy Meta-only v1 visitors
+    var renewalBanner = document.createElement('aside');
+    renewalBanner.id = 'pflOpenAIRenewalBanner';
+    renewalBanner.className = 'pfl-consent-banner';
+    renewalBanner.setAttribute('role', 'region');
+    renewalBanner.setAttribute('aria-label', 'อัปเดตประกาศคุกกี้สำหรับ OpenAI Ads');
+    renewalBanner.style.display = needsOpenAIRenewal(currentState) ? 'block' : 'none';
+    renewalBanner.innerHTML = [
+      '<div class="pfl-consent-banner-head">',
+      '  <p class="pfl-consent-title">อัปเดตประกาศคุกกี้ (OpenAI Ads)</p>',
+      '  <button type="button" class="pfl-consent-dismiss" id="pflRenewalDismiss" aria-label="ปิดประกาศโดยไม่เปิด OpenAI">&times;</button>',
+      '</div>',
+      '<p class="pfl-consent-desc">เราได้เพิ่มการวัดผลโฆษณาผ่าน OpenAI เพิ่มเติมจาก Meta คุณสามารถเลือกอนุญาต OpenAI เพิ่มเติม หรือคงการตั้งค่าเดิมไว้ได้ (หากปิดหรือปฏิเสธ ระบบจะยังคงปิด OpenAI ไว้)</p>',
+      '<div class="pfl-consent-actions">',
+      '  <button type="button" class="pfl-consent-btn pfl-consent-btn-accept" id="pflRenewalAccept">อนุญาต OpenAI เพิ่มเติม</button>',
+      '  <button type="button" class="pfl-consent-btn pfl-consent-btn-reject" id="pflRenewalDecline">คงค่าเดิม (ไม่เปิด OpenAI)</button>',
+      '</div>',
+      '<div class="pfl-consent-links">',
+      '  <a class="pfl-consent-link" href="privacy.html">นโยบายความเป็นส่วนตัว</a>',
+      '  <button type="button" class="pfl-consent-link" id="pflRenewalSettings">ตั้งค่าคุกกี้</button>',
+      '</div>'
+    ].join('');
+    document.body.appendChild(renewalBanner);
 
     // 2. Compact cookie preferences dialog (no preselected optional toggles)
     var modalWrap = document.createElement('div');
@@ -456,10 +596,11 @@
       '  </div>',
       '  <div class="pfl-consent-row">',
       '    <div class="pfl-consent-row-top">',
-      '      <label class="pfl-consent-row-title" for="pflConsentMarketing">คุกกี้เพื่อการตลาดและวัดผลโฆษณา (Meta / OpenAI)</label>',
+      '      <label class="pfl-consent-row-title" for="pflConsentMarketing">คุกกี้เพื่อการตลาดและวัดผลโฆษณา (Meta และ OpenAI)</label>',
       '      <input type="checkbox" id="pflConsentMarketing" class="pfl-consent-switch">',
       '    </div>',
-      '    <p class="pfl-consent-row-desc">อนุญาตให้ใช้ Meta Pixel, OpenAI Ads Pixel, ตัวระบุโฆษณา (_fbp/_fbc/__oppref) และ Meta Conversions API รวมถึงการส่งข้อมูลคำสั่งซื้อและอีเมลในรูปแบบแฮชแบบทางเดียว (SHA-256) ไปยัง Meta เพื่อวัดผลโฆษณา</p>',
+      '    <p class="pfl-consent-row-desc">ช่วยให้เราวัดผลประสิทธิภาพโฆษณาและอาจมีการแบ่งปันข้อมูลกิจกรรมบนเว็บไซต์ที่เกี่ยวข้องกับแพลตฟอร์มโฆษณา ได้แก่ Meta Pixel, OpenAI Ads Pixel, ตัวระบุโฆษณา (_fbp/_fbc/__oppref) และ Meta Conversions API รวมถึงอีเมลในรูปแบบแฮชแบบทางเดียว (SHA-256) ไปยัง Meta</p>',
+      '    <p class="pfl-consent-legacy-note" id="pflLegacyOpenAINote" style="display:none;">สถานะปัจจุบันของคุณเปิดใช้งานเฉพาะ Meta ตามความยินยอมเดิม (OpenAI ยังปิดอยู่) หากกดบันทึกโดยเปิดช่องนี้ไว้ จะถือว่าคุณอนุญาตทั้ง Meta และ OpenAI</p>',
       '  </div>',
       '  <div class="pfl-consent-modal-actions">',
       '    <button type="button" class="pfl-consent-btn pfl-consent-btn-accept" id="pflModalAccept">ยอมรับทั้งหมด</button>',
@@ -474,28 +615,37 @@
     document.body.appendChild(modalWrap);
 
     document.getElementById('pflBannerAccept').addEventListener('click', function () {
-      setConsent({ analytics: true, marketing: true });
+      setConsent({ analytics: true, marketing: true, openaiNoticeAccepted: true, openaiNoticeStatus: 'accepted' });
     });
     document.getElementById('pflBannerReject').addEventListener('click', function () {
-      setConsent({ analytics: false, marketing: false });
+      setConsent({ analytics: false, marketing: false, openaiNoticeAccepted: false, openaiNoticeStatus: 'declined' });
     });
     document.getElementById('pflBannerSettings').addEventListener('click', openSettings);
+
+    document.getElementById('pflRenewalAccept').addEventListener('click', acceptOpenAIRenewal);
+    document.getElementById('pflRenewalDecline').addEventListener('click', declineOpenAIRenewal);
+    document.getElementById('pflRenewalDismiss').addEventListener('click', declineOpenAIRenewal);
+    document.getElementById('pflRenewalSettings').addEventListener('click', openSettings);
+
     document.getElementById('pflModalClose').addEventListener('click', closeSettings);
     modalWrap.addEventListener('click', function (e) {
       if (e.target === modalWrap) closeSettings();
     });
     document.getElementById('pflModalAccept').addEventListener('click', function () {
-      setConsent({ analytics: true, marketing: true });
+      setConsent({ analytics: true, marketing: true, openaiNoticeAccepted: true, openaiNoticeStatus: 'accepted' });
     });
     document.getElementById('pflModalReject').addEventListener('click', function () {
-      setConsent({ analytics: false, marketing: false });
+      setConsent({ analytics: false, marketing: false, openaiNoticeAccepted: false, openaiNoticeStatus: 'declined' });
     });
     document.getElementById('pflModalSave').addEventListener('click', function () {
       var analyticsBox = document.getElementById('pflConsentAnalytics');
       var marketingBox = document.getElementById('pflConsentMarketing');
+      var marketingChecked = Boolean(marketingBox && marketingBox.checked);
       setConsent({
         analytics: Boolean(analyticsBox && analyticsBox.checked),
-        marketing: Boolean(marketingBox && marketingBox.checked)
+        marketing: marketingChecked,
+        openaiNoticeAccepted: marketingChecked,
+        openaiNoticeStatus: marketingChecked ? 'accepted' : 'declined'
       });
     });
   }
@@ -515,11 +665,20 @@
     STORAGE_KEY: STORAGE_KEY,
     POLICY_VERSION: POLICY_VERSION,
     POLICY_DATE: POLICY_DATE,
+    OPENAI_NOTICE_VERSION: OPENAI_NOTICE_VERSION,
     getState: function () { return readState(); },
     hasMarketingConsent: hasMarketingConsent,
+    hasOpenAIConsent: hasOpenAIConsent,
     hasAnalyticsConsent: hasAnalyticsConsent,
-    acceptAll: function () { return setConsent({ analytics: true, marketing: true }); },
-    rejectOptional: function () { return setConsent({ analytics: false, marketing: false }); },
+    needsOpenAIRenewal: needsOpenAIRenewal,
+    acceptAll: function () {
+      return setConsent({ analytics: true, marketing: true, openaiNoticeAccepted: true, openaiNoticeStatus: 'accepted' });
+    },
+    rejectOptional: function () {
+      return setConsent({ analytics: false, marketing: false, openaiNoticeAccepted: false, openaiNoticeStatus: 'declined' });
+    },
+    acceptOpenAIRenewal: acceptOpenAIRenewal,
+    declineOpenAIRenewal: declineOpenAIRenewal,
     savePreferences: setConsent,
     openSettings: openSettings,
     closeSettings: closeSettings,

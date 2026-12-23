@@ -569,6 +569,22 @@
         : getMarketingConsentInfo();
 
       var marketingPermitted = consentInfo.granted === true;
+      var openaiPermitted = false;
+      if (typeof opts.openaiConsent === 'boolean') {
+        openaiPermitted = marketingPermitted && opts.openaiConsent === true;
+      } else if (typeof window !== 'undefined' && window.PFLConsent && typeof window.PFLConsent.hasOpenAIConsent === 'function') {
+        openaiPermitted = marketingPermitted && window.PFLConsent.hasOpenAIConsent() === true;
+      } else {
+        try {
+          if (typeof localStorage !== 'undefined') {
+            var cRaw = localStorage.getItem(CONSENT_STORAGE_KEY);
+            if (cRaw) {
+              var cParsed = JSON.parse(cRaw);
+              openaiPermitted = marketingPermitted && Boolean(cParsed && cParsed.openaiNoticeAccepted === true);
+            }
+          }
+        } catch (e) {}
+      }
 
       // 1. Preserve safe query parameters (UTMs, prefilled_promo_code, source)
       if (searchStr) {
@@ -580,6 +596,9 @@
           }
           if (normalizedKey === 'client_reference_id') {
             return; // Managed exclusively by validated encoder below
+          }
+          if (normalizedKey === 'oppref' && !openaiPermitted) {
+            return; // Never forward oppref unless OpenAI-specific consent is explicitly granted
           }
           if (!marketingPermitted && OPTIONAL_AD_PARAM_KEYS[normalizedKey]) {
             return; // Do not forward fbclid, gclid, fbp, fbc, etc. without marketing consent
