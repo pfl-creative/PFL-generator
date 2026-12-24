@@ -4,13 +4,16 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  // --- 0. CAPTURE GENUINE META ATTRIBUTION IDENTIFIERS (_fbp / _fbc) ---
+  // --- 0. CAPTURE GENUINE META & OPENAI ATTRIBUTION IDENTIFIERS (_fbp / _fbc / oppref) ---
   if (window.PFLMetaAttribution) {
     window.PFLMetaAttribution.capture();
-    // Re-capture shortly after load in case async fbevents.js sets _fbp/_fbc after DOMContentLoaded
+    // Re-capture shortly after load in case async fbevents.js / oaiq.min.js sets cookies after DOMContentLoaded
     setTimeout(() => {
       if (window.PFLMetaAttribution) {
         window.PFLMetaAttribution.capture();
+      }
+      if (window.PFLOpenAITracking && typeof window.PFLOpenAITracking.captureOppref === 'function') {
+        window.PFLOpenAITracking.captureOppref();
       }
     }, 1500);
   }

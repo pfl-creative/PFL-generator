@@ -27,10 +27,14 @@
 
   var VERSION_PREFIX = 'pfl1';
   var DEFAULT_POLICY_VERSION = 'v1';
+  var DEFAULT_OPENAI_POLICY_VERSION = 'v1';
+  var APPROVED_OPENAI_NOTICE_VERSION = '2026-12-23';
   var DELIMITER = '__';
   var MAX_STRIPE_CLIENT_REF_LENGTH = 200;
   var STRIPE_CLIENT_REF_REGEX = /^[A-Za-z0-9_-]{1,200}$/;
+  var OPPREF_REGEX = /^[^\s;]{3,256}$/;
   var STORAGE_KEY = 'pfl_meta_attribution_v1';
+  var OPPREF_STORAGE_KEY = 'pfl_openai_attribution_v1';
   var CONSENT_STORAGE_KEY = 'pfl_consent_v1';
 
   // Keys that must NEVER be forwarded to Stripe Payment Link URLs
@@ -116,6 +120,130 @@
     } catch (e) {
       return fallback;
     }
+  }
+
+  /**
+   * Returns current OpenAI marketing consent status using strict explicit opt-in semantics.
+   * Requires BOTH valid Marketing consent AND explicit acceptance of the currently approved
+   * OpenAI notice version. Never treats legacy Meta-only v1 consent as OpenAI consent.
+   */
+  function getOpenAIConsentInfo() {
+    var fallback = { granted: false, status: 'unset', tokenVersion: DEFAULT_OPENAI_POLICY_VERSION };
+    try {
+      if (
+        typeof window !== 'undefined' &&
+        (window.__PFL_ATTRIBUTION_CONSENT__ === false || window.__PFL_OPENAI_CONSENT__ === false)
+      ) {
+        return { granted: false, status: 'rejected', tokenVersion: DEFAULT_OPENAI_POLICY_VERSION };
+      }
+
+      if (typeof window !== 'undefined' && window.PFLConsent && typeof window.PFLConsent.hasOpenAIConsent === 'function') {
+        var granted = window.PFLConsent.hasOpenAIConsent() === true;
+        var cState = typeof window.PFLConsent.getState === 'function' ? window.PFLConsent.getState() : null;
+        return {
+          granted: granted,
+          status: granted ? 'granted' : (cState && cState.openaiNoticeStatus === 'declined' ? 'rejected' : 'unset'),
+          tokenVersion: DEFAULT_OPENAI_POLICY_VERSION
+        };
+      }
+
+      if (typeof localStorage !== 'undefined') {
+        var raw = localStorage.getItem(CONSENT_STORAGE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && parsed.status === 'decided') {
+            var isGranted = Boolean(
+              parsed.marketing === true &&
+              parsed.openaiNoticeAccepted === true &&
+              parsed.openaiNoticeStatus === 'accepted' &&
+              parsed.openaiNoticeVersion === APPROVED_OPENAI_NOTICE_VERSION
+            );
+            return {
+              granted: isGranted,
+              status: isGranted ? 'granted' : 'rejected',
+              tokenVersion: DEFAULT_OPENAI_POLICY_VERSION
+            };
+          }
+        }
+      }
+
+      return fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function isValidOppref(val) {
+    return typeof val === 'string' && OPPREF_REGEX.test(val.trim());
+  }
+
+  /**
+   * Captures genuine oppref ONLY when OpenAI consent is explicitly granted.
+   * Reuses PFLOpenAITracking.captureOppref when available to avoid duplicating storage logic.
+   * Never fabricates oppref and never restores withdrawn consent from cached storage.
+   */
+  function captureGenuineOppref(options) {
+    var opts = options || {};
+    var openaiAllowed = typeof opts.openaiConsent === 'boolean'
+      ? opts.openaiConsent === true
+      : getOpenAIConsentInfo().granted === true;
+
+    if (!openaiAllowed) {
+      if (opts.useStorage !== false) {
+        try {
+          if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.removeItem(OPPREF_STORAGE_KEY);
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    if (
+      typeof opts.openaiConsent !== 'boolean' &&
+      typeof window !== 'undefined' &&
+      window.PFLOpenAITracking &&
+      typeof window.PFLOpenAITracking.captureOppref === 'function'
+    ) {
+      return window.PFLOpenAITracking.captureOppref({
+        searchString: opts.searchString,
+        cookieString: opts.cookieString,
+        useStorage: opts.useStorage
+      });
+    }
+
+    // Standalone fallback when PFLOpenAITracking is not loaded (e.g., direct unit tests)
+    var search = typeof opts.searchString === 'string'
+      ? opts.searchString
+      : (typeof window !== 'undefined' && window.location ? window.location.search : '');
+    var urlOppref = null;
+    if (search) {
+      try {
+        var params = new URLSearchParams(search);
+        var candidate = params.get('oppref');
+        if (isValidOppref(candidate)) urlOppref = candidate.trim();
+      } catch (e) {}
+    }
+
+    var cookieOppref = readCookie('__oppref', opts.cookieString);
+    cookieOppref = isValidOppref(cookieOppref) ? cookieOppref.trim() : null;
+
+    var storedOppref = null;
+    if (opts.useStorage !== false) {
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          var sRaw = sessionStorage.getItem(OPPREF_STORAGE_KEY);
+          if (sRaw) {
+            var sParsed = JSON.parse(sRaw);
+            if (sParsed && typeof sParsed === 'object' && isValidOppref(sParsed.oppref)) {
+              storedOppref = sParsed.oppref.trim();
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    return urlOppref || cookieOppref || storedOppref || null;
   }
 
   /**
@@ -400,18 +528,25 @@
     return 'cr-' + encodeSegment(fbc);
   }
 
+  function encodeOpprefToken(oppref) {
+    if (!isValidOppref(oppref)) return null;
+    var encoded = encodeSegment(oppref.trim());
+    if (!encoded) return null;
+    return 'o-' + encoded;
+  }
+
   /**
-   * Encodes explicit marketing consent + genuine { fbp, fbc } into a Stripe-compatible
-   * client_reference_id (<= 200 chars, strictly [A-Za-z0-9_-]).
+   * Encodes explicit marketing consent + genuine Meta { fbp, fbc } + optional OpenAI consent
+   * (oa1-v1) & genuine oppref (o-<encodedOppref>) into a Stripe-compatible client_reference_id
+   * (<= 200 chars, strictly [A-Za-z0-9_-], '__' delimiter).
    *
-   * Explicit opt-in rule:
-   *   - If marketingConsent !== true, ALWAYS returns value: null (omitted).
-   *   - If marketingConsent === true, includes explicit affirmative marker 'm1-<policyVersion>'
-   *     and applies lossless priority fallback when combined length exceeds 200 chars:
-   *       1. m1-<ver> + fbp + fbc
-   *       2. m1-<ver> + fbc only
-   *       3. m1-<ver> + fbp only
-   *       4. m1-<ver> only (preserves explicit marketing consent for organic buyers)
+   * Priority & overflow rules when > 200 chars:
+   *   1. Preserve the existing valid Meta client_reference_id first (m1-v1 + fbp/fbc fallback).
+   *   2. Append 'oa1-v1' ONLY when explicit OpenAI consent exists and it fits within 200 chars.
+   *   3. Append complete 'o-<encodedOppref>' ONLY when 'oa1-v1' fits, valid oppref exists,
+   *      and the complete token fits within 200 chars.
+   *   4. Never truncate Meta tokens or oppref. Never emit duplicate tokens.
+   *   5. Never emit Meta consent marker 'm1-v1' when Meta marketing consent does not exist.
    */
   function encodeClientReferenceId(attribution, options) {
     var opts = options || {};
@@ -424,12 +559,30 @@
         }
       : getMarketingConsentInfo();
 
+    var openaiInfo = typeof opts.openaiConsent === 'boolean'
+      ? {
+          // OpenAI consent requires valid Marketing consent under PFL consent model
+          granted: consentInfo.granted === true && opts.openaiConsent === true,
+          tokenVersion: (typeof opts.openaiPolicyVersion === 'string' && /^[A-Za-z0-9]+$/.test(opts.openaiPolicyVersion))
+            ? opts.openaiPolicyVersion
+            : DEFAULT_OPENAI_POLICY_VERSION
+        }
+      : {
+          granted: consentInfo.granted === true && getOpenAIConsentInfo().granted === true,
+          tokenVersion: DEFAULT_OPENAI_POLICY_VERSION
+        };
+
     if (!consentInfo.granted) {
       return {
         value: null,
         mode: 'omitted_no_consent',
         length: 0,
-        truncated: false
+        truncated: false,
+        metaPreserved: false,
+        openaiConsentIncluded: false,
+        opprefIncluded: false,
+        openaiConsentDroppedOversized: false,
+        opprefDroppedOversized: false
       };
     }
 
@@ -438,57 +591,114 @@
     var pToken = encodeFbpToken(attr.fbp);
     var cToken = encodeFbcToken(attr.fbc);
 
-    var candidates = [];
+    // Step 1: Resolve exact existing valid Meta base client_reference_id (100% preserved)
+    var metaCandidates = [];
     if (pToken && cToken) {
-      candidates.push({
+      metaCandidates.push({
         value: VERSION_PREFIX + DELIMITER + mToken + DELIMITER + pToken + DELIMITER + cToken,
         mode: 'consent_fbp_fbc'
       });
     }
     if (cToken) {
-      candidates.push({
+      metaCandidates.push({
         value: VERSION_PREFIX + DELIMITER + mToken + DELIMITER + cToken,
         mode: pToken ? 'consent_fbc_only_oversized_fallback' : 'consent_fbc_only'
       });
     }
     if (pToken) {
-      candidates.push({
+      metaCandidates.push({
         value: VERSION_PREFIX + DELIMITER + mToken + DELIMITER + pToken,
         mode: cToken ? 'consent_fbp_only_oversized_fallback' : 'consent_fbp_only'
       });
     }
-    candidates.push({
+    metaCandidates.push({
       value: VERSION_PREFIX + DELIMITER + mToken,
       mode: (pToken || cToken) ? 'consent_only_oversized_fallback' : 'consent_only'
     });
 
-    for (var i = 0; i < candidates.length; i++) {
-      var candidate = candidates[i];
+    var selectedMeta = null;
+    for (var i = 0; i < metaCandidates.length; i++) {
+      var candidate = metaCandidates[i];
       if (
         candidate.value.length <= MAX_STRIPE_CLIENT_REF_LENGTH &&
         STRIPE_CLIENT_REF_REGEX.test(candidate.value)
       ) {
-        return {
-          value: candidate.value,
-          mode: candidate.mode,
-          length: candidate.value.length,
-          truncated: false
-        };
+        selectedMeta = candidate;
+        break;
+      }
+    }
+
+    if (!selectedMeta) {
+      return {
+        value: null,
+        mode: 'omitted_oversized',
+        length: 0,
+        truncated: false,
+        metaPreserved: false,
+        openaiConsentIncluded: false,
+        opprefIncluded: false,
+        openaiConsentDroppedOversized: false,
+        opprefDroppedOversized: false
+      };
+    }
+
+    var finalValue = selectedMeta.value;
+    var finalMode = selectedMeta.mode;
+    var openaiConsentIncluded = false;
+    var opprefIncluded = false;
+    var openaiConsentDroppedOversized = false;
+    var opprefDroppedOversized = false;
+
+    // Step 2 & 3: Append OpenAI consent marker (oa1-v1) and genuine oppref (o-<encoded>) if permitted & within 200 chars
+    if (openaiInfo.granted) {
+      var oaToken = 'oa1-' + openaiInfo.tokenVersion;
+      var oToken = encodeOpprefToken(attr.oppref);
+      var withOa = finalValue + DELIMITER + oaToken;
+
+      if (withOa.length <= MAX_STRIPE_CLIENT_REF_LENGTH && STRIPE_CLIENT_REF_REGEX.test(withOa)) {
+        finalValue = withOa;
+        openaiConsentIncluded = true;
+        finalMode += '+oa1';
+
+        if (oToken) {
+          var withOppref = finalValue + DELIMITER + oToken;
+          if (withOppref.length <= MAX_STRIPE_CLIENT_REF_LENGTH && STRIPE_CLIENT_REF_REGEX.test(withOppref)) {
+            finalValue = withOppref;
+            opprefIncluded = true;
+            finalMode += '+oppref';
+          } else {
+            // Never truncate oppref or drop Meta tokens
+            opprefDroppedOversized = true;
+            finalMode += '+oppref_omitted_oversized';
+          }
+        }
+      } else {
+        // Existing Meta client_reference_id is too close to 200 chars to fit oa1-v1
+        openaiConsentDroppedOversized = true;
+        if (oToken) opprefDroppedOversized = true;
+        finalMode += '+oa1_omitted_oversized';
       }
     }
 
     return {
-      value: null,
-      mode: 'omitted_oversized',
-      length: 0,
-      truncated: false
+      value: finalValue,
+      mode: finalMode,
+      length: finalValue.length,
+      truncated: false,
+      metaPreserved: true,
+      openaiConsentIncluded: openaiConsentIncluded,
+      opprefIncluded: opprefIncluded,
+      openaiConsentDroppedOversized: openaiConsentDroppedOversized,
+      opprefDroppedOversized: opprefDroppedOversized
     };
   }
 
   /**
    * Decodes a PFL-encoded Stripe client_reference_id back into
-   * { marketingConsent, policyVersion, fbp, fbc, version, valid }.
-   * Missing or absent 'm1-<ver>' token ALWAYS resolves to marketingConsent: false.
+   * { marketingConsent, policyVersion, fbp, fbc, openaiConsent, openaiPolicyVersion, oppref, version, valid }.
+   * - Missing or absent 'm1-<ver>' token ALWAYS resolves to marketingConsent: false.
+   * - Missing or absent 'oa1-<ver>' token ALWAYS resolves to openaiConsent: false and oppref: null.
+   * - Rejects duplicate or unknown/malformed tokens to guarantee unambiguous boundaries.
    */
   function decodeClientReferenceId(refId) {
     var empty = {
@@ -496,6 +706,9 @@
       policyVersion: null,
       fbp: null,
       fbc: null,
+      openaiConsent: false,
+      openaiPolicyVersion: null,
+      oppref: null,
       version: null,
       valid: false
     };
@@ -511,27 +724,63 @@
     var policyVersion = null;
     var fbp = null;
     var fbc = null;
+    var openaiConsent = false;
+    var openaiPolicyVersion = null;
+    var oppref = null;
+
+    var seen = { m: 0, p: 0, c: 0, oa: 0, o: 0 };
 
     for (var i = 1; i < parts.length; i++) {
       var token = parts[i];
+      if (!token) return empty;
       var m;
       if ((m = /^m1-([A-Za-z0-9]+)$/.exec(token))) {
+        seen.m += 1;
+        if (seen.m > 1) return empty;
         marketingConsent = true;
         policyVersion = m[1];
       } else if ((m = /^p-(\d+)-(\d+)-(\d+)$/.exec(token))) {
+        seen.p += 1;
+        if (seen.p > 1) return empty;
         fbp = 'fb.' + m[1] + '.' + m[2] + '.' + m[3];
       } else if ((m = /^pr-([A-Za-z0-9_-]+)$/.exec(token))) {
+        seen.p += 1;
+        if (seen.p > 1) return empty;
         var decodedFbp = decodeSegment(m[1]);
-        if (isValidFbp(decodedFbp)) fbp = decodedFbp;
+        if (!isValidFbp(decodedFbp)) return empty;
+        fbp = decodedFbp;
       } else if ((m = /^c-(\d+)-(\d+)-([A-Za-z0-9_-]+)$/.exec(token))) {
+        seen.c += 1;
+        if (seen.c > 1) return empty;
         var decodedFbclid = decodeSegment(m[3]);
-        if (isValidFbclid(decodedFbclid)) {
-          fbc = 'fb.' + m[1] + '.' + m[2] + '.' + decodedFbclid;
-        }
+        if (!isValidFbclid(decodedFbclid)) return empty;
+        fbc = 'fb.' + m[1] + '.' + m[2] + '.' + decodedFbclid;
       } else if ((m = /^cr-([A-Za-z0-9_-]+)$/.exec(token))) {
+        seen.c += 1;
+        if (seen.c > 1) return empty;
         var decodedFbc = decodeSegment(m[1]);
-        if (isValidFbc(decodedFbc)) fbc = decodedFbc;
+        if (!isValidFbc(decodedFbc)) return empty;
+        fbc = decodedFbc;
+      } else if ((m = /^oa1-([A-Za-z0-9]+)$/.exec(token))) {
+        seen.oa += 1;
+        if (seen.oa > 1) return empty;
+        openaiConsent = true;
+        openaiPolicyVersion = m[1];
+      } else if ((m = /^o-([A-Za-z0-9_-]+)$/.exec(token))) {
+        seen.o += 1;
+        if (seen.o > 1) return empty;
+        var decodedOppref = decodeSegment(m[1]);
+        if (!isValidOppref(decodedOppref)) return empty;
+        oppref = decodedOppref;
+      } else {
+        // Reject unknown/ambiguous tokens
+        return empty;
       }
+    }
+
+    // Reject oppref token if explicit OpenAI consent token is missing
+    if (oppref && !openaiConsent) {
+      return empty;
     }
 
     return {
@@ -539,8 +788,11 @@
       policyVersion: policyVersion,
       fbp: marketingConsent ? fbp : null,
       fbc: marketingConsent ? fbc : null,
+      openaiConsent: openaiConsent,
+      openaiPolicyVersion: openaiPolicyVersion,
+      oppref: openaiConsent ? oppref : null,
       version: VERSION_PREFIX,
-      valid: Boolean(marketingConsent || fbp || fbc)
+      valid: Boolean(marketingConsent || openaiConsent)
     };
   }
 
@@ -569,22 +821,15 @@
         : getMarketingConsentInfo();
 
       var marketingPermitted = consentInfo.granted === true;
-      var openaiPermitted = false;
-      if (typeof opts.openaiConsent === 'boolean') {
-        openaiPermitted = marketingPermitted && opts.openaiConsent === true;
-      } else if (typeof window !== 'undefined' && window.PFLConsent && typeof window.PFLConsent.hasOpenAIConsent === 'function') {
-        openaiPermitted = marketingPermitted && window.PFLConsent.hasOpenAIConsent() === true;
-      } else {
-        try {
-          if (typeof localStorage !== 'undefined') {
-            var cRaw = localStorage.getItem(CONSENT_STORAGE_KEY);
-            if (cRaw) {
-              var cParsed = JSON.parse(cRaw);
-              openaiPermitted = marketingPermitted && Boolean(cParsed && cParsed.openaiNoticeAccepted === true);
-            }
+      var openaiConsentInfo = typeof opts.openaiConsent === 'boolean'
+        ? {
+            granted: marketingPermitted && opts.openaiConsent === true,
+            tokenVersion: (typeof opts.openaiPolicyVersion === 'string' && /^[A-Za-z0-9]+$/.test(opts.openaiPolicyVersion))
+              ? opts.openaiPolicyVersion
+              : DEFAULT_OPENAI_POLICY_VERSION
           }
-        } catch (e) {}
-      }
+        : getOpenAIConsentInfo();
+      var openaiPermitted = marketingPermitted && openaiConsentInfo.granted === true;
 
       // 1. Preserve safe query parameters (UTMs, prefilled_promo_code, source)
       if (searchStr) {
@@ -597,8 +842,8 @@
           if (normalizedKey === 'client_reference_id') {
             return; // Managed exclusively by validated encoder below
           }
-          if (normalizedKey === 'oppref' && !openaiPermitted) {
-            return; // Never forward oppref unless OpenAI-specific consent is explicitly granted
+          if (normalizedKey === 'oppref') {
+            return; // Never forward raw oppref on outgoing Stripe URLs; carried solely inside encoded client_reference_id when permitted
           }
           if (!marketingPermitted && OPTIONAL_AD_PARAM_KEYS[normalizedKey]) {
             return; // Do not forward fbclid, gclid, fbp, fbc, etc. without marketing consent
@@ -611,21 +856,58 @@
       if (!marketingPermitted) {
         if (opts.useStorage !== false) {
           clear();
+          try {
+            if (typeof sessionStorage !== 'undefined') {
+              sessionStorage.removeItem(OPPREF_STORAGE_KEY);
+            }
+          } catch (e) {}
         }
         return targetUrl.toString();
       }
 
-      // 3. Capture genuine attribution and encode affirmative marketing consent + fbp/fbc
-      var attribution = opts.attribution || capture({
+      // 3. Capture genuine Meta attribution (+ genuine OpenAI oppref ONLY when OpenAI consent is granted)
+      var metaAttr = opts.attribution || capture({
         cookieString: opts.cookieString,
         searchString: searchStr,
         nowMs: opts.nowMs,
         useStorage: opts.useStorage
       });
 
-      var encoded = encodeClientReferenceId(attribution, {
+      var genuineOppref = null;
+      if (openaiPermitted) {
+        if (opts.attribution && typeof opts.attribution.oppref === 'string') {
+          genuineOppref = isValidOppref(opts.attribution.oppref) ? opts.attribution.oppref.trim() : null;
+        } else {
+          var opprefOpts = {
+            searchString: searchStr,
+            cookieString: opts.cookieString,
+            useStorage: opts.useStorage
+          };
+          if (typeof opts.openaiConsent === 'boolean') {
+            opprefOpts.openaiConsent = true;
+          }
+          genuineOppref = captureGenuineOppref(opprefOpts);
+        }
+      } else if (opts.useStorage !== false) {
+        // Ensure no stale cached oppref survives when OpenAI consent is absent/declined/withdrawn
+        try {
+          if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.removeItem(OPPREF_STORAGE_KEY);
+          }
+        } catch (e) {}
+      }
+
+      var combinedAttribution = {
+        fbp: metaAttr && metaAttr.fbp ? metaAttr.fbp : null,
+        fbc: metaAttr && metaAttr.fbc ? metaAttr.fbc : null,
+        oppref: openaiPermitted ? genuineOppref : null
+      };
+
+      var encoded = encodeClientReferenceId(combinedAttribution, {
         marketingConsent: true,
-        policyVersion: consentInfo.policyVersion
+        policyVersion: consentInfo.policyVersion,
+        openaiConsent: openaiPermitted,
+        openaiPolicyVersion: openaiConsentInfo.tokenVersion
       });
       if (encoded.value && !targetUrl.searchParams.has('client_reference_id')) {
         targetUrl.searchParams.set('client_reference_id', encoded.value);
@@ -643,15 +925,20 @@
   return {
     VERSION: VERSION_PREFIX,
     DEFAULT_POLICY_VERSION: DEFAULT_POLICY_VERSION,
+    DEFAULT_OPENAI_POLICY_VERSION: DEFAULT_OPENAI_POLICY_VERSION,
+    APPROVED_OPENAI_NOTICE_VERSION: APPROVED_OPENAI_NOTICE_VERSION,
     MAX_LENGTH: MAX_STRIPE_CLIENT_REF_LENGTH,
     getMarketingConsentInfo: getMarketingConsentInfo,
+    getOpenAIConsentInfo: getOpenAIConsentInfo,
     isAttributionPermitted: isAttributionPermitted,
     clear: clear,
     readCookie: readCookie,
     extractFbclidFromFbc: extractFbclidFromFbc,
     capture: capture,
+    captureGenuineOppref: captureGenuineOppref,
     encodeSegment: encodeSegment,
     decodeSegment: decodeSegment,
+    encodeOpprefToken: encodeOpprefToken,
     encodeClientReferenceId: encodeClientReferenceId,
     decodeClientReferenceId: decodeClientReferenceId,
     buildStripePaymentUrl: buildStripePaymentUrl

@@ -55,17 +55,19 @@
         return defaultState();
       }
       var marketing = parsed.marketing === true;
-      // NEVER auto-grant OpenAI consent from legacy Meta-only v1 records
-      var openaiAccepted = marketing && parsed.openaiNoticeAccepted === true;
+      // NEVER auto-grant OpenAI consent from legacy Meta-only v1 records or outdated notice versions
+      var openaiAccepted = marketing &&
+        parsed.openaiNoticeAccepted === true &&
+        parsed.openaiNoticeVersion === OPENAI_NOTICE_VERSION;
       var openaiStatus;
       if (parsed.openaiNoticeStatus === 'accepted' && openaiAccepted) {
         openaiStatus = 'accepted';
-      } else if (parsed.openaiNoticeStatus === 'declined') {
+      } else if (parsed.openaiNoticeStatus === 'declined' && parsed.openaiNoticeVersion === OPENAI_NOTICE_VERSION) {
         openaiStatus = 'declined';
       } else if (!marketing) {
         openaiStatus = 'declined';
       } else {
-        // Legacy Meta-only v1 Marketing visitor: preserve Meta, keep OpenAI disabled, prompt renewal once
+        // Legacy Meta-only v1 Marketing visitor (or outdated OpenAI notice): preserve Meta, keep OpenAI disabled, prompt renewal once
         openaiStatus = 'pending';
       }
       return {
@@ -344,7 +346,9 @@
   function hasOpenAIConsent() {
     return currentState.status === 'decided' &&
       currentState.marketing === true &&
-      currentState.openaiNoticeAccepted === true;
+      currentState.openaiNoticeAccepted === true &&
+      currentState.openaiNoticeStatus === 'accepted' &&
+      currentState.openaiNoticeVersion === OPENAI_NOTICE_VERSION;
   }
 
   function needsOpenAIRenewal(state) {

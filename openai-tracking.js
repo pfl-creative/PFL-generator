@@ -28,6 +28,7 @@
 
   var OPPREF_STORAGE_KEY = 'pfl_openai_attribution_v1';
   var ORDER_DEDUP_KEY = 'pfl_oaiq_tracked_orders_v1';
+  var APPROVED_OPENAI_NOTICE_VERSION = '2026-12-23';
   var OPPREF_REGEX = /^[^\s;]{3,256}$/;
   var LIVE_SESSION_ID_REGEX = /^cs_live_[A-Za-z0-9]+$/;
   var TEST_SESSION_ID_REGEX = /^cs_test_[A-Za-z0-9]+$/;
@@ -51,12 +52,14 @@
         var raw = localStorage.getItem('pfl_consent_v1');
         if (raw) {
           var parsed = JSON.parse(raw);
-          // Requires BOTH valid Marketing consent AND explicit acceptance of the updated OpenAI notice
+          // Requires BOTH valid Marketing consent AND explicit acceptance of the currently approved OpenAI notice
           return Boolean(
             parsed &&
             parsed.status === 'decided' &&
             parsed.marketing === true &&
-            parsed.openaiNoticeAccepted === true
+            parsed.openaiNoticeAccepted === true &&
+            parsed.openaiNoticeStatus === 'accepted' &&
+            parsed.openaiNoticeVersion === APPROVED_OPENAI_NOTICE_VERSION
           );
         }
       }
